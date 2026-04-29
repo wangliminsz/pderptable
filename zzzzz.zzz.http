@@ -1,0 +1,23 @@
+https://bkkapi.favor100.site/erp_ongoing_order?finished=false&offset=0
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiIyIiwidXNlciI6IndhbmdsaW1pbi5zekBvdXRsb29rLmNvbSIsIm90aGVyX2luZm8iOiJleUpoYkdjaU9pSklVekkxTmlJc0luUjVjQ0k2SWtwWFZDSjkuZXlKa1lYUmhJam9pWjBGQlFVRkJRbkEzVFhVMVpGY3dWMHhmWTA5RmRVaG9TRGgwU1ZsSFluSmZXV3BGZEhvNU56WTJkM000YWxWU1l5MUdRalpNZUZKR1lWTjBUWFk0ZUdneVpYVlVkR0ZqVDNSMWVXUjBPVVpXVm1SNlFVOUNVREl5Y21KbVMzQTJPSGM5UFNKOS51NUhoeG9qSXNwejhueFVOaDdXUzd3WFJtMTc5MDJnaW9KTTEwZW43aFdFIiwiZXhwIjoxODA4NjYyMzI5fQ.29LIJvhUgoGcS8aRdQCMb8Be2pRrtTxo0zSV4GWN5zM
+Content-Type: application/json
+
+####
+
+https://bkkapi.favor100.site/erp_ongoing_order?finished=false&page=2&limit=12
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiIyIiwidXNlciI6IndhbmdsaW1pbi5zekBvdXRsb29rLmNvbSIsIm90aGVyX2luZm8iOiJleUpoYkdjaU9pSklVekkxTmlJc0luUjVjQ0k2SWtwWFZDSjkuZXlKa1lYUmhJam9pWjBGQlFVRkJRbkEzVFhVMVpGY3dWMHhmWTA5RmRVaG9TRGgwU1ZsSFluSmZXV3BGZEhvNU56WTJkM000YWxWU1l5MUdRalpNZUZKR1lWTjBUWFk0ZUdneVpYVlVkR0ZqVDNSMWVXUjBPVVpXVm1SNlFVOUNVREl5Y21KbVMzQTJPSGM5UFNKOS51NUhoeG9qSXNwejhueFVOaDdXUzd3WFJtMTc5MDJnaW9KTTEwZW43aFdFIiwiZXhwIjoxODA4NjYyMzI5fQ.29LIJvhUgoGcS8aRdQCMb8Be2pRrtTxo0zSV4GWN5zM
+Content-Type: application/json
+
+####
+
+https://bkkapi.favor100.site/erp_ongoing_order?finished=false&page=2&limit=12
+https://bkkapi.favor100.site/erp_ongoing_order?finished=false&page=3&limit=12
+
+
+
+#####
+
+POST https://bkkapi.favor100.site/odoo_token_user?dbname=doc&user=doc&passw=16949
+
+### 
+POST https://bkkapi.favor100.site/odoo_token_user?dbname=erp&user=wanglimin.sz@outlook.com&passw=odoo20220417
