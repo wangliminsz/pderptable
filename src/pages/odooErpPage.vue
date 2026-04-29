@@ -69,24 +69,27 @@
         </div>
       </div>
       
-      <ag-grid-vue
-        v-if="orders.length > 0 && !loading"
-        class="ag-theme-alpine w-full"
-        :rowData="orders"
-        :columnDefs="columnDefs"
-        :defaultColDef="defaultColDef"
-        :animateRows="true"
-        :pagination="false"
-        :suppressCellFocus="false"
-        :stopEditingWhenCellsLoseFocus="true"
-        :getRowStyle="getRowStyle"
-        :theme="'legacy'"
-        :enableFilter="true"
-        @grid-ready="onGridReady"
-        @cell-clicked="onCellClicked"
-        @cell-editing-started="onCellEditingStarted"
-        @cell-editing-stopped="onCellEditingStopped"
-      />
+      <div v-if="orders.length > 0 && !loading" class="ag-grid-container">
+        <ag-grid-vue
+          class="ag-theme-alpine w-full"
+          :rowData="orders"
+          :columnDefs="columnDefs"
+          :defaultColDef="defaultColDef"
+          :animateRows="true"
+          :pagination="false"
+          :suppressCellFocus="false"
+          :stopEditingWhenCellsLoseFocus="true"
+          :singleClickEdit="true"
+          :getRowStyle="getRowStyle"
+          :theme="'legacy'"
+          :enableFilter="true"
+          :frameworkComponents="frameworkComponents"
+          @grid-ready="onGridReady"
+          @cell-clicked="onCellClicked"
+          @cell-editing-started="onCellEditingStarted"
+          @cell-editing-stopped="onCellEditingStopped"
+        />
+      </div>
       <div v-else-if="!loading" class="text-center py-8 text-gray-500">
         未找到订单
       </div>
@@ -95,10 +98,24 @@
     <div v-if="showConfirmDialog" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div class="bg-white rounded-lg shadow-xl p-6 w-96">
         <h3 class="text-lg font-bold text-gray-800 mb-4">确认更改</h3>
-        <p class="text-gray-600 mb-4">
+        <!-- <p class="text-gray-600 mb-4">
           确定要将订单 <strong>{{ orderName }}</strong> (Order Line #{{ confirmDialogLineId }}) 的完成状态改为 
-          <strong>{{ confirmDialogNewValue ? '已完成' : '未完成' }}</strong> 吗？
+          <strong :class="confirmDialogNewValue ? 'text-green-600' : ''">{{ confirmDialogNewValue ? '已完成' : '未完成' }}</strong> 吗？
+        </p> -->
+
+        <p class="text-gray-600 mb-4">
+          确定要将订单 <strong>{{ orderName }}</strong> (Order Line #{{ confirmDialogLineId }}) 的完成状态改为
+          <strong
+            :class="confirmDialogNewValue
+              ? 'text-green-600'
+              : 'text-red-600 font-medium'
+            "
+          >
+            {{ confirmDialogNewValue ? '已完成' : '未完成' }}
+          </strong>
+          吗？
         </p>
+
         <div class="text-xs text-gray-500 mb-6">
           <div class="mb-2"><span class="font-medium">产品：</span>{{ productName }}</div>
           <div><span class="font-medium">客户：</span>{{ customerName }}</div>
@@ -136,12 +153,68 @@ import { config } from "@/config";
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
+const DateCellEditor = {
+  template: `<input 
+    type="date" 
+    v-model="currentValue" 
+    @keydown="onKeyDown"
+    class="ag-cell-edit-input"
+    style="width: 100%; height: 100%; padding: 2px; border: 1px solid #ddd;"/>`,
+  data() {
+    return {
+      currentValue: '',
+      params: null,
+    };
+  },
+  methods: {
+    getGui() {
+      return this.$el;
+    },
+    getValue() {
+      return this.currentValue;
+    },
+    isCancelBeforeStart() {
+      return false;
+    },
+    isCancelAfterEnd() {
+      return false;
+    },
+    init(params) {
+      console.log('=== DateCellEditor init ===');
+      console.log('params:', params);
+      console.log('params.value:', params.value);
+      this.params = params;
+      if (params.value) {
+        const date = new Date(params.value);
+        this.currentValue = date.toISOString().split('T')[0];
+      }
+    },
+    onKeyDown(event) {
+      if (event.key === 'Enter') {
+        this.params.api.stopEditing();
+      }
+    },
+    destroy() {
+    },
+    focusIn() {
+      this.$el.focus();
+    },
+  },
+  mounted() {
+    this.$el.focus();
+  },
+};
+
 export default {
   components: {
     AgGridVue,
+    DateCellEditor,
   },
   data() {
     return {
+      frameworkComponents: {
+        dateCellEditor: DateCellEditor,
+      },
       orders: [],
       loading: false,
       error: null,
@@ -182,12 +255,10 @@ export default {
           pinned: 'left',
           suppressSizeToFit: true,
           suppressMovable: true,
-          suppressCellSelection: true,
         },
         {
           headerName: '是否完成',
           field: 'if_product_finished',
-          type: 'text',
           cellRenderer: (params) => this.checkboxRenderer(params),
           cellRendererParams: {
             onToggle: (lineId) => this.startToggleFinished(lineId)
@@ -203,7 +274,6 @@ export default {
         {
           headerName: '日期',
           field: 'date_order',
-          type: 'text',
           valueFormatter: (params) => {
             if (params.value === false || params.value === 'false') return '';
             if (!params.value) return '';
@@ -221,7 +291,6 @@ export default {
         {
           headerName: '订单号',
           field: 'order_name',
-          type: 'text',
           width: 90,
           editable: false,
           sortable: true,
@@ -233,7 +302,6 @@ export default {
         {
           headerName: '产品',
           field: 'product_id',
-          type: 'text',
           valueGetter: (params) => {
             return params.data.product_id ? params.data.product_id[1] : '';
           },
@@ -248,7 +316,6 @@ export default {
         {
           headerName: '数量',
           field: 'product_uom_qty',
-          type: 'text',
           width: 80,
           editable: false,
           sortable: true,
@@ -260,7 +327,6 @@ export default {
         {
           headerName: '客户',
           field: 'partner_id',
-          type: 'text',
           valueGetter: (params) => {
             return params.data.partner_id ? params.data.partner_id[1] : '';
           },
@@ -275,20 +341,18 @@ export default {
         {
           headerName: '现有库存',
           field: 'current_stock_on_hand',
-          type: 'text',
           valueFormatter: (params) => {
             if (params.value === false || params.value === 'false') return '';
             return params.value !== undefined && params.value !== null ? params.value.toFixed(2) : '0.00';
           },
           width: 110,
-          editable: true,
+          editable: false,
           sortable: true,
           filter: true,
         },
         {
           headerName: '缺货数量',
           field: 'need_qty',
-          type: 'text',
           valueGetter: (params) => {
             const total = params.data.product_uom_qty || 0;
             const stock = params.data.current_stock_on_hand || 0;
@@ -311,7 +375,6 @@ export default {
         {
           headerName: '部分完成',
           field: 'part_finish_qty',
-          type: 'text',
           valueFormatter: (params) => {
             if (params.value === false || params.value === 'false') return '';
             return params.value !== undefined && params.value !== null ? Math.round(params.value) : '0';
@@ -322,9 +385,8 @@ export default {
           filter: true,
         },
         {
-          headerName: '剩余数量',
+          headerName: '计算字段',
           field: 'left_qty',
-          type: 'text',
           valueGetter: (params) => {
             const total = params.data.product_uom_qty || 0;
             const stock = params.data.current_stock_on_hand || 0;
@@ -348,9 +410,31 @@ export default {
           filter: true,
         },
         {
+          headerName: '计划完工日期',
+          field: 'planned_finish_date',
+          valueFormatter: (params) => {
+            if (params.value === false || params.value === 'false') return '';
+            if (!params.value) return '';
+            const date = new Date(params.value);
+            return date.toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' });
+          },
+          cellEditor: 'agDateCellEditor',
+          width: 120,
+          editable: true,
+          sortable: true,
+          filter: true,
+        },
+        {
+          headerName: '客户发货说明',
+          field: 'customer_delivery_date_memo',
+          width: 280,
+          editable: true,
+          sortable: true,
+          filter: true,
+        },
+        {
           headerName: '生产状态',
           field: 'production_status',
-          type: 'text',
           width: 140,
           editable: true,
           sortable: true,
@@ -359,17 +443,7 @@ export default {
         {
           headerName: '客户编码',
           field: 'customer_code',
-          type: 'text',
           width: 120,
-          editable: true,
-          sortable: true,
-          filter: true,
-        },
-        {
-          headerName: '发货地址',
-          field: 'delivery_address',
-          type: 'text',
-          width: 200,
           editable: true,
           sortable: true,
           filter: true,
@@ -377,7 +451,6 @@ export default {
         {
           headerName: 'ERP调拨单号',
           field: 'erp_transfer_no',
-          type: 'text',
           width: 130,
           editable: true,
           sortable: true,
@@ -386,7 +459,6 @@ export default {
         {
           headerName: '特别关注要求',
           field: 'special_requirements',
-          type: 'text',
           width: 200,
           editable: true,
           sortable: true,
@@ -395,95 +467,7 @@ export default {
         {
           headerName: '生产设备',
           field: 'production_equipment',
-          type: 'text',
           width: 150,
-          editable: true,
-          sortable: true,
-          filter: true,
-        },
-        {
-          headerName: '客户要求发货日期',
-          field: 'customer_delivery_date',
-          type: 'text',
-          valueFormatter: (params) => {
-            if (params.value === false || params.value === 'false') return '';
-            if (!params.value) return '';
-            const date = new Date(params.value);
-            return date.toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' });
-          },
-          cellEditor: 'ag-date-cell-editor',
-          cellEditorParams: {
-            min: '2020-01-01',
-            max: '2030-12-31',
-            format: 'yyyy-mm-dd'
-          },
-          width: 160,
-          editable: true,
-          sortable: true,
-          filter: true,
-        },
-        {
-          headerName: '计划完工日期',
-          field: 'planned_finish_date',
-          type: 'text',
-          valueFormatter: (params) => {
-            if (params.value === false || params.value === 'false') return '';
-            if (!params.value) return '';
-            const date = new Date(params.value);
-            return date.toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' });
-          },
-          cellEditor: 'ag-date-cell-editor',
-          cellEditorParams: {
-            min: '2020-01-01',
-            max: '2030-12-31',
-            format: 'yyyy-mm-dd'
-          },
-          width: 160,
-          editable: true,
-          sortable: true,
-          filter: true,
-        },
-        {
-          headerName: '实际发货数量(KG)',
-          field: 'actual_delivery_qty_kg',
-          type: 'text',
-          valueFormatter: (params) => {
-            if (params.value === false || params.value === 'false') return '';
-            if (params.value === null || params.value === undefined) return '';
-            if (params.value === 0 || params.value === '0') return '';
-            return params.value.toFixed(2);
-          },
-          width: 130,
-          editable: true,
-          sortable: true,
-          filter: true,
-        },
-        {
-          headerName: '物流实际发货日期',
-          field: 'logistics_delivery_date',
-          type: 'text',
-          valueFormatter: (params) => {
-            if (params.value === false || params.value === 'false') return '';
-            if (!params.value) return '';
-            const date = new Date(params.value);
-            return date.toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' });
-          },
-          cellEditor: 'ag-date-cell-editor',
-          cellEditorParams: {
-            min: '2020-01-01',
-            max: '2030-12-31',
-            format: 'yyyy-mm-dd'
-          },
-          width: 170,
-          editable: true,
-          sortable: true,
-          filter: true,
-        },
-        {
-          headerName: '运单号',
-          field: 'tracking_no',
-          type: 'text',
-          width: 130,
           editable: true,
           sortable: true,
           filter: true,
@@ -492,7 +476,6 @@ export default {
       defaultColDef: {
         resizable: true,
         filter: true,
-        type: 'text',
         cellRenderer: null,
         cellEditor: null,
         valueFormatter: (params) => {
@@ -618,6 +601,10 @@ export default {
         url += '&finished=true';
       }
 
+      console.log('=== API Request ===');
+      console.log('Tab:', this.activeTab, this.tabs[this.activeTab]);
+      console.log('URL:', url);
+
       try {
         const response = await axios.get(url, {
           headers: {
@@ -661,7 +648,7 @@ export default {
 
           orderLines.sort((a, b) => {
             if (a.order_id !== b.order_id) {
-              return a.order_id - b.order_id;
+              return b.order_id - a.order_id;
             }
             return b.id - a.id;
           });
@@ -841,16 +828,6 @@ export default {
           await this.loadLocks();
           this.currentEditingId = lineId;
           this.editingUser = this.currentUserName;
-          
-          if (this.gridApi) {
-            const node = this.gridApi.getRowNode(lineId);
-            if (node) {
-              this.gridApi.startEditingCell({
-                rowIndex: node.rowIndex,
-                colKey: 'customer_code',
-              });
-            }
-          }
         }
       } catch (error) {
         console.error('Error acquiring lock:', error);
@@ -945,6 +922,7 @@ export default {
           erp_transfer_no: orderLine.erp_transfer_no !== undefined ? orderLine.erp_transfer_no : null,
           special_requirements: orderLine.special_requirements !== undefined ? orderLine.special_requirements : null,
           production_equipment: orderLine.production_equipment !== undefined ? orderLine.production_equipment : null,
+          customer_delivery_date_memo: orderLine.customer_delivery_date_memo !== undefined ? orderLine.customer_delivery_date_memo : null,
           customer_delivery_date: formatDateForServer(orderLine.customer_delivery_date),
           planned_finish_date: formatDateForServer(orderLine.planned_finish_date),
           current_stock_on_hand: orderLine.current_stock_on_hand !== undefined && orderLine.current_stock_on_hand !== null ? parseFloat(orderLine.current_stock_on_hand) : null,
@@ -1215,7 +1193,7 @@ export default {
   --ag-header-column-border: solid 1px #d1d5db;
   border: 1px solid #d1d5db;
   border-radius: 4px;
-  height: 660px;
+  height: 80vh;
   width: 100%;
 }
 
@@ -1275,5 +1253,34 @@ export default {
   outline: none !important;
   border: none !important;
   box-shadow: none !important;
+}
+
+.ag-grid-container {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ag-grid-container .ag-root-wrapper {
+  display: flex;
+  flex-direction: column;
+}
+
+.ag-grid-container .ag-body-horizontal-scroll {
+  order: -1;
+  height: 16px !important;
+  min-height: 16px !important;
+  border-top: 1px solid #d1d5db;
+  border-bottom: none !important;
+}
+
+.ag-grid-container .ag-body-horizontal-scroll-viewport {
+  height: 16px !important;
+  min-height: 16px !important;
+}
+
+.ag-grid-container .ag-body-horizontal-scroll-body {
+  height: 16px !important;
+  min-height: 16px !important;
 }
 </style>
